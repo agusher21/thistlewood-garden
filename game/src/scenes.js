@@ -60,7 +60,7 @@ function coverScene(seed) {
   garden.beds[2 * 4 + 0].crop = { id: 'dawnwheat', growth: 0.3, moisture: 22, dryDays: 1, harvests: 0 };
   garden.beds[1 * 4 + 1].moisture = 88;
   garden.beds[2 * 4 + 1].moisture = 74;
-  const state = baseState({ t: 9.4, captions: true, player: { x: 604, y: 452, dir: 'up', walking: false, walkClock: 0, pouring: false } });
+  const state = baseState({ t: 9.4, captions: true, player: { x: 604, y: 444, dir: 'up', walking: false, walkClock: 0, pouring: false } });
   return { state, garden, prompt: { bed: garden.beds[0 * 4 + 2], action: 'harvest' } };
 }
 
@@ -79,10 +79,10 @@ function wateringScene(seed) {
   const state = baseState({
     t: 11.2,
     minutes: DAY.startMinutes + 78 * 5,
-    player: { x: 516, y: 352, dir: 'right', walking: false, walkClock: 0, pouring: true },
+    player: { x: 532, y: 378, dir: 'left', walking: false, walkClock: 0, pouring: true },
     toasts: [{ text: 'Watered the Sunbell \u00b7 soil 36% \u2192 78%', life: 1.6, rise: 0.1, tone: 'rgba(143,208,232,0.8)' }],
   });
-  return { state, garden, prompt: { bed, action: 'water' }, water: { x: 560, y: 348, dir: 1 } };
+  return { state, garden, prompt: { bed, action: 'water' }, water: { x: 512, y: 352, dir: -1 } };
 }
 
 /** The pick: ripe crops glowing, the basket filling, sparkles in the air. */
@@ -100,10 +100,10 @@ function harvestScene(seed) {
   const state = baseState({
     t: 12.6,
     minutes: DAY.startMinutes + 74 * 8,
-    player: { x: 646, y: 268, dir: 'up', walking: false, walkClock: 0, pouring: false },
+    player: { x: 626, y: 312, dir: 'up', walking: false, walkClock: 0, pouring: false },
     toasts: [{ text: 'Harvested 2 \u00d7 Honeygourd', life: 1.6, rise: 0.1, tone: 'rgba(166,224,122,0.85)' }],
   });
-  return { state, garden, prompt: { bed: garden.beds[0 * 4 + 1], action: 'harvest' }, sparkle: { x: 708, y: 250 } };
+  return { state, garden, prompt: { bed: garden.beds[0 * 4 + 1], action: 'harvest' }, sparkle: { x: 626, y: 246 } };
 }
 
 /** Last light: the lamps come on, the ripe beds glow, the almanac still reads. */
@@ -127,7 +127,7 @@ function duskScene(seed) {
     minutes: DAY.endMinutes - 92,
     weather: 'clear',
     forecast: 'drizzle',
-    player: { x: 560, y: 476, dir: 'up', walking: false, walkClock: 0, pouring: false },
+    player: { x: 532, y: 510, dir: 'up', walking: false, walkClock: 0, pouring: false },
     toasts: [{ text: 'Dusk \u00b7 6 picked, 9 ripe for tomorrow', life: 1.6, rise: 0.1, tone: 'rgba(240,199,94,0.8)' }],
   });
   return { state, garden };

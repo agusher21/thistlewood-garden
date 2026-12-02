@@ -24,6 +24,7 @@ export function attachInput(canvas) {
     pointer.y = p.y;
   });
   canvas.addEventListener('pointerdown', (event) => {
+    window.__lastPointerEvent = [event.clientX, event.clientY];
     const p = toCanvas(event);
     pointer.x = p.x;
     pointer.y = p.y;
@@ -49,6 +50,8 @@ export function drainQueue() {
   queue.length = 0;
   return copy;
 }
+
+export const debugQueue = queue;
 
 export function clearQueue() {
   queue.length = 0;

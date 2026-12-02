@@ -5,7 +5,7 @@ import { roundRect } from './world.js';
 
 const SKIN = '#f0c9a0';
 const SKIN_SHADE = '#d9a97e';
-const SHIRT = '#5b7fa8';
+const SHIRT = '#6f92b8';
 const SHIRT_LIGHT = '#7a9cc4';
 const TROUSERS = '#3f4a63';
 const HAT = '#e2c67e';
@@ -72,6 +72,9 @@ export function drawPlayer(ctx, player, t) {
   drawShadow(ctx, x, y + 2, 18, 7);
   ctx.save();
   ctx.translate(x, y + bob);
+  // an ink rim behind the gardener keeps the figure apart from the beds at thumbnail size
+  ctx.shadowColor = 'rgba(26, 20, 14, 0.9)';
+  ctx.shadowBlur = 7;
 
   // legs
   const stride = player.walking ? Math.sin(player.walkClock * 9) * 4 : 0;
@@ -138,6 +141,8 @@ export function drawPlayer(ctx, player, t) {
   roundRect(ctx, -9, -55, 18, 3.6, 1.6);
   ctx.fill();
 
+  ctx.shadowColor = 'transparent';
+  ctx.shadowBlur = 0;
   // the can, in the leading hand
   const canX = facing === 'left' ? -18 : facing === 'right' ? 18 : 15 * side;
   const canY = -26;

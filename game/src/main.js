@@ -4,9 +4,9 @@
 
 import { CAN, DAY, PALETTE, START, VIEW } from './config.js';
 import { CROPS, CROP_ORDER, stockForSeason } from './crops.js';
-import { createPlayer, actOnBed, nearestBed, bedAtPoint, approachPoint, faceBed, refillAtWell, atStall, bedCentre, movePlayer } from './control.js';
+import { createPlayer, actOnBed, nearestBed, bedAtPoint, approachPoint, faceBed, refillAtWell, atStall, bedCentre, movePlayer, routeTo } from './control.js';
 import { emptyGarden, closeDay, buySeed, sellHarvest, freshRng, stageOf } from './garden.js';
-import { attachInput, drainQueue, axis } from './input.js';
+import { attachInput, drainQueue, axis, clearQueue, pointer, debugQueue } from './input.js';
 import { drawGround } from './world.js';
 import { drawCrop } from './plants.js';
 import { drawPlayer } from './character.js';
@@ -40,7 +40,7 @@ function newGame() {
   garden.seeds = { ...START.seeds };
   garden.selectedSeed = START.selectedSeed;
   const state = {
-    mode: 'play',
+    mode: 'title',
     season: 0,
     dayInSeason: 1,
     year: 1,
@@ -62,9 +62,9 @@ let { state, garden } = newGame();
 
 // ---- verbs ----
 
-function doAct() {
+function doAct(preferred = null) {
   const near = nearestBed(state.player, garden.beds);
-  const bed = near.bed;
+  const bed = preferred && nearestBed(state.player, [preferred]).bed === preferred ? preferred : near.bed;
   if (!bed) {
     toast(state, 'Step up to a bed first \u2014 or click one', 'rgba(240,199,94,0.55)');
     return;
@@ -185,14 +185,16 @@ function handleVerbs() {
           faceBed(state.player, bed);
           doAct();
         } else {
-          const point = approachPoint(bed);
-          state.player.target = point;
+          const point = approachPoint(bed, state.player);
+          state.player.path = routeTo(state.player, point, garden.beds);
+          state.player.target = state.player.path[0] ?? point;
           state.pending = bed;
         }
         continue;
       }
       const point = { x: pointerPos.x, y: pointerPos.y };
-      state.player.target = point;
+      state.player.path = routeTo(state.player, point, garden.beds);
+      state.player.target = state.player.path[0] ?? point;
       continue;
     }
     if (state.mode === 'title') {
@@ -232,17 +234,8 @@ function handleVerbs() {
   }
 }
 
-const pointerPos = { x: 0, y: 0 };
-canvas.addEventListener('pointermove', (event) => {
-  const rect = canvas.getBoundingClientRect();
-  pointerPos.x = ((event.clientX - rect.left) / rect.width) * VIEW.width;
-  pointerPos.y = ((event.clientY - rect.top) / rect.height) * VIEW.height;
-});
-canvas.addEventListener('pointerdown', (event) => {
-  const rect = canvas.getBoundingClientRect();
-  pointerPos.x = ((event.clientX - rect.left) / rect.width) * VIEW.width;
-  pointerPos.y = ((event.clientY - rect.top) / rect.height) * VIEW.height;
-});
+// the pointer lives in input.js, in canvas pixels, so a click and a keypress read the same state
+const pointerPos = pointer;
 
 function shopRowAt() {
   const w = 760;
@@ -287,10 +280,10 @@ function update(dt) {
     const near = nearestBed(state.player, [state.pending]);
     if (near.bed === state.pending) {
       faceBed(state.player, state.pending);
-      doAct();
+      doAct(state.pending);
       state.pending = null;
       state.player.target = null;
-    } else if (!state.player.walking) {
+    } else if (!state.player.target) {
       state.pending = null;
     }
   }
@@ -404,9 +397,14 @@ if (shot) {
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    if (state.mode === 'title') handleVerbs();
-    else update(dt);
-    render();
+    try {
+      if (state.mode === 'title') handleVerbs();
+      else update(dt);
+      render();
+    } catch (error) {
+      // one bad frame must never stop the clock: report it and keep drawing
+      console.error('frame error', error);
+    }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -421,6 +419,7 @@ window.__thistlewood = {
   stageOf,
   cropCount: () => CROP_ORDER.length,
   palette: PALETTE,
+  queue: debugQueue,
   start: () => {
     state.mode = 'play';
   },

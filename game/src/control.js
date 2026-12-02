@@ -57,8 +57,12 @@ export function movePlayer(player, dt, axisX, axisY, beds, onStep) {
     if (dist > 6) {
       dx = tx / dist;
       dy = ty / dist;
+    } else if (player.path && player.path.length > 1) {
+      player.path.shift();
+      player.target = player.path[0];
     } else {
       player.target = null;
+      player.path = null;
     }
   }
 
@@ -67,13 +71,21 @@ export function movePlayer(player, dt, axisX, axisY, beds, onStep) {
   if (player.walking) {
     dx /= mag;
     dy /= mag;
-    player.x += dx * PLAYER.speed * dt;
-    player.y += dy * PLAYER.speed * dt;
+    const stepX = dx * PLAYER.speed * dt;
+    const stepY = dy * PLAYER.speed * dt;
+    const fromX = player.x;
+    const fromY = player.y;
+    player.x += stepX;
+    player.y += stepY;
+    // if a bed blocks the diagonal, slide along the free axis instead of stalling
+    if (Math.abs(player.x - fromX) < Math.abs(stepX) * 0.35 && Math.abs(player.y - fromY) < Math.abs(stepY) * 0.35) {
+      player.x += stepX;
+      player.y += stepY;
+    }
     player.walkClock += dt;
     if (player.walkClock % 0.42 < dt) onStep?.();
     if (Math.abs(dx) > Math.abs(dy)) player.dir = dx > 0 ? 'right' : 'left';
     else player.dir = dy > 0 ? 'down' : 'up';
-    if (player.target && Math.hypot(player.target.x - player.x, player.target.y - player.y) > 400) player.target = null;
   }
 
   // keep inside the field
@@ -117,9 +129,18 @@ export function bedAtPoint(x, y, beds) {
   return beds.find((bed) => x >= bed.x - 10 && x <= bed.x + bed.w + 10 && y >= bed.y - 10 && y <= bed.y + bed.h + 16) ?? null;
 }
 
-/** Where standing beside a bed would put the boots, for a click-to-walk. */
-export function approachPoint(bed) {
-  return { x: bed.x + bed.w / 2, y: bed.y + bed.h + 40 };
+/** Where standing beside a bed would put the boots: the nearest edge, so the walk is short and clear. */
+export function approachPoint(bed, player = { x: bed.x + bed.w / 2, y: bed.y + bed.h + 90 }) {
+  const edges = [
+    { x: bed.x + bed.w / 2, y: bed.y + bed.h + 34 },
+    { x: bed.x + bed.w / 2, y: bed.y - 34 },
+    { x: bed.x - 34, y: bed.y + bed.h / 2 },
+    { x: bed.x + bed.w + 34, y: bed.y + bed.h / 2 },
+  ];
+  return edges.reduce((best, edge) => {
+    const d = Math.hypot(edge.x - player.x, edge.y - player.y);
+    return d < best.d ? { ...edge, d } : best;
+  }, { ...edges[0], d: Infinity });
 }
 
 export function faceBed(player, bed) {
@@ -171,4 +192,71 @@ export function ripeCount(beds) {
 
 export function bedCentre(bed) {
   return { x: bed.x + bed.w / 2, y: bed.y + bed.h / 2 };
+}
+
+/**
+ * A walkable route across the garden: the lawn is a lattice of beds with narrow lanes between
+ * them, so a straight line to a bed is usually blocked. A small grid search over the field finds
+ * the lanes, and the player follows its waypoints.
+ */
+const CELL = 16;
+
+function cellFree(cx, cy, beds) {
+  const x = FIELD.x + cx * CELL + CELL / 2;
+  const y = FIELD.y + cy * CELL + CELL / 2;
+  if (x < FIELD.x + 20 || x > FIELD.x + FIELD.w - 20 || y < FIELD.y + 34 || y > FIELD.y + FIELD.h - 20) return false;
+  for (const bed of beds) {
+    if (x > bed.x - 14 && x < bed.x + bed.w + 14 && y > bed.y - 14 && y < bed.y + bed.h + 14) return false;
+  }
+  for (const block of BLOCKS) {
+    if (x > block.x - 12 && x < block.x + block.w + 12 && y > block.y - 12 && y < block.y + block.h + 12) return false;
+  }
+  return true;
+}
+
+/** Breadth-first route between two points, as waypoints in world pixels. */
+export function routeTo(from, to, beds) {
+  const cols = Math.floor(FIELD.w / CELL);
+  const rows = Math.floor(FIELD.h / CELL);
+  const idx = (cx, cy) => cy * cols + cx;
+  const toCell = (x, y) => ({
+    cx: Math.max(0, Math.min(cols - 1, Math.floor((x - FIELD.x) / CELL))),
+    cy: Math.max(0, Math.min(rows - 1, Math.floor((y - FIELD.y) / CELL))),
+  });
+  const start = toCell(from.x, from.y);
+  const goal = toCell(to.x, to.y);
+  const free = new Map();
+  const isFree = (cx, cy) => {
+    const key = idx(cx, cy);
+    if (!free.has(key)) free.set(key, cellFree(cx, cy, beds));
+    return free.get(key);
+  };
+  const queue = [start];
+  const came = new Map([[idx(start.cx, start.cy), null]]);
+  let found = null;
+  while (queue.length > 0) {
+    const cell = queue.shift();
+    if (cell.cx === goal.cx && cell.cy === goal.cy) { found = cell; break; }
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const nx = cell.cx + dx;
+      const ny = cell.cy + dy;
+      if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+      const key = idx(nx, ny);
+      if (came.has(key) || !isFree(nx, ny)) continue;
+      came.set(key, idx(cell.cx, cell.cy));
+      queue.push({ cx: nx, cy: ny });
+    }
+  }
+  if (!found) return [to];
+  const points = [];
+  let cur = idx(found.cx, found.cy);
+  while (cur !== null && cur !== undefined) {
+    const cx = cur % cols;
+    const cy = Math.floor(cur / cols);
+    points.push({ x: FIELD.x + cx * CELL + CELL / 2, y: FIELD.y + cy * CELL + CELL / 2 });
+    cur = came.get(cur);
+  }
+  points.reverse();
+  points.push(to);
+  return points.slice(1);
 }

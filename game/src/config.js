@@ -56,12 +56,12 @@ export const START = {
 // Four beds across, three down, laid out between the cottage and the market stall.
 const BED_COLS = 4;
 const BED_ROWS = 3;
-const BED_W = 148;
-const BED_H = 94;
-const BED_GAP_X = 30;
-const BED_GAP_Y = 26;
+const BED_W = 132;
+const BED_H = 80;
+const BED_GAP_X = 56;
+const BED_GAP_Y = 52;
 const BED_LEFT = 372;
-const BED_TOP = 214;
+const BED_TOP = 206;
 
 export const BEDS = [];
 for (let row = 0; row < BED_ROWS; row += 1) {
