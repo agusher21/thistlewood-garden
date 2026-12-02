@@ -12,7 +12,8 @@ function push(p) {
 }
 
 export function spawnWater(x, y, dir = 1) {
-  for (let i = 0; i < 14; i += 1) {
+  // the pour: a spray from the rose, then droplets falling onto the bed
+  for (let i = 0; i < 26; i += 1) {
     push({
       kind: 'drop',
       x: x + dir * (10 + Math.random() * 10),
@@ -21,7 +22,22 @@ export function spawnWater(x, y, dir = 1) {
       vy: -10 - Math.random() * 20,
       g: 300,
       life: 0.55 + Math.random() * 0.25,
-      size: 1.6 + Math.random() * 1.8,
+      size: 2.2 + Math.random() * 2.4,
+    });
+  }
+}
+
+export function spawnSplash(x, y) {
+  for (let i = 0; i < 12; i += 1) {
+    const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2;
+    push({
+      kind: 'drop',
+      x, y,
+      vx: Math.cos(a) * (30 + Math.random() * 55),
+      vy: Math.sin(a) * (40 + Math.random() * 55),
+      g: 260,
+      life: 0.45 + Math.random() * 0.3,
+      size: 2 + Math.random() * 2,
     });
   }
 }

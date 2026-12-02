@@ -54,12 +54,14 @@ function coverScene(seed) {
   sow(garden, 1, 1, 'frostkale', 0.47);
   sow(garden, 1, 2, 'glowcap', 0.79);
   sow(garden, 1, 3, 'dawnwheat', 1);
+  sow(garden, 2, 0, 'dawnwheat', 0.3);
   sow(garden, 2, 1, 'sunbell', 0.73);
+  sow(garden, 2, 2, 'glowcap', 0.55);
   sow(garden, 2, 3, 'frostkale', 1);
-  garden.beds[2 * 4 + 0].moisture = 22; // a bed gone dry, its strip orange
-  garden.beds[2 * 4 + 0].crop = { id: 'dawnwheat', growth: 0.3, moisture: 22, dryDays: 1, harvests: 0 };
+  garden.beds[2 * 4 + 0].moisture = 24; // a bed gone dry, its strip orange
   garden.beds[1 * 4 + 1].moisture = 88;
   garden.beds[2 * 4 + 1].moisture = 74;
+  garden.beds[2 * 4 + 2].moisture = 52;
   const state = baseState({ t: 9.4, captions: true, player: { x: 604, y: 444, dir: 'up', walking: false, walkClock: 0, pouring: false } });
   return { state, garden, prompt: { bed: garden.beds[0 * 4 + 2], action: 'harvest' } };
 }

@@ -10,7 +10,7 @@ import { attachInput, drainQueue, axis, clearQueue, pointer, debugQueue } from '
 import { drawGround } from './world.js';
 import { drawCrop } from './plants.js';
 import { drawPlayer } from './character.js';
-import { drawAmbient, drawRain, drawParticles, spawnWater, spawnSoil, spawnSparkle, spawnCoinPop, updateParticles, clearParticles } from './fx.js';
+import { drawAmbient, drawRain, drawParticles, spawnWater, spawnSplash, spawnSoil, spawnSparkle, spawnCoinPop, updateParticles, clearParticles } from './fx.js';
 import { drawHud, drawPrompt, drawToast, drawTitle, drawDaySummary, drawShop, drawBedCaption, label } from './hud.js';
 import { clockText, seasonName, makeRng, weatherInfo } from './seasons.js';
 import { sfx } from './audio.js';
@@ -77,6 +77,7 @@ function doAct(preferred = null) {
       state.player.pouring = true;
       state.player.pourTime = 0.5;
       spawnWater(playerMouth(), state.player.dir === 'left' ? -1 : 1);
+      spawnSplash(centre.x, centre.y + 12);
       sfx.water();
     } else if (result.fx === 'sparkle') {
       spawnSparkle(centre.x, centre.y - 16);
@@ -317,7 +318,7 @@ function drawWorld() {
   if (state.captions) {
     for (const bed of garden.beds) drawBedCaption(ctx, bed);
   }
-  drawPlayer(ctx, state.player, state.t);
+  drawPlayer(ctx, state.player, state.t, { hasBasket: Object.values(garden.harvest).some((n) => n > 0) });
   drawParticles(ctx);
   drawRain(ctx, state, state.t);
 }
@@ -368,6 +369,7 @@ if (shot) {
   }
   if (posed.water) {
     spawnWater(posed.water.x, posed.water.y, posed.water.dir);
+    spawnSplash(posed.water.x + posed.water.dir * 40, posed.water.y + 18);
     updateParticles(0.16);
   }
   if (posed.summary) {
