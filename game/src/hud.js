@@ -343,18 +343,26 @@ function drawBasket(ctx, garden, state) {
   label(ctx, value > 0 ? `worth ${value} at the stall  \u00b7  F to sell` : 'F sells the basket at the stall', x + 16, 701, 12, value > 0 ? GOLD : INK_FAINT, '700');
 }
 
-function drawDaily(ctx, garden, state) {
+function drawOrders(ctx, garden, state) {
   const x = 984;
   const w = 282;
   panel(ctx, x, 598, w, 108);
-  label(ctx, 'TODAY', x + 16, 619, 13, INK_DIM, '700');
-  label(ctx, `${garden.wateredToday}`, x + 16, 656, 26, '#8fd0e8', '700');
-  label(ctx, 'beds watered', x + 40, 654, 13, INK_DIM);
-  label(ctx, `${garden.harvestedToday}`, x + 16, 686, 26, '#a6e07a', '700');
-  label(ctx, 'crops picked', x + 40, 684, 13, INK_DIM);
-  const season = seasonName(state);
-  const peak = CROP_ORDER.filter((id) => CROPS[id].seasons.includes(season) && CROPS[id].sell >= 24).map((id) => CROPS[id].name);
-  label(ctx, peak.length ? `In season: ${peak.join(', ')}` : 'Bare season: sturdy crops', x + 16, 701, 12, GOLD);
+  label(ctx, 'MARKET ORDERS', x + 16, 619, 13, INK_DIM, '700');
+  const orders = (state.orders ?? []).slice(0, 3);
+  if (orders.length === 0) {
+    label(ctx, 'No orders today — sell at the stall', x + 16, 664, 13, INK_DIM);
+  }
+  orders.forEach((order, i) => {
+    const oy = 630 + i * 25;
+    drawCropIcon(ctx, order.cropId, x + 14, oy - 8, 22);
+    const have = garden.harvest[order.cropName] ?? 0;
+    const ready = have >= order.count;
+    label(ctx, `${order.count} × ${order.cropName}`, x + 42, oy + 8, 14, ready ? '#a6e07a' : INK, '700');
+    textRight(ctx, `${order.reward}c`, x + w - 16, oy + 8, 14, GOLD, '700');
+    const left = Math.max(0, order.due - (state.year * 48 + state.season * 8 + state.dayInSeason));
+    label(ctx, ready ? 'ready now' : `${left} day${left === 1 ? '' : 's'} left`, x + 128, oy + 8, 11, ready ? '#a6e07a' : 'rgba(248,239,217,0.45)', '600');
+  });
+  label(ctx, 'F at the stall delivers and sells', x + 16, 700, 11, 'rgba(248,239,217,0.45)', '700');
 }
 
 /** A floating bubble naming what pressing E would do at the nearest bed. */
@@ -441,7 +449,7 @@ export function drawHud(ctx, state, garden) {
   drawSeedPouch(ctx, garden);
   drawTool(ctx, garden);
   drawBasket(ctx, garden, state);
-  drawDaily(ctx, garden, state);
+  drawOrders(ctx, garden, state);
 }
 
 /** The dusk card: what grew, what stayed dry, and what tomorrow brings — on parchment, so the

@@ -15,6 +15,8 @@ days, soil moisture that survives the night, and compost that builds with every 
 - **Water** comes from the can (six measures) and from rain; dry beds grow at a third of the pace.
 - **A day** runs 6:00 to 21:00 in about two and a half minutes, ends with a summary of what grew,
   what stayed dry and what tomorrow's sky holds, then a new morning.
+- **Market orders**: three standing requests each morning, paying above market — the reason to
+  grow a crop the season does not favour.
 - **Keyboard and mouse**: WASD/arrows to walk, E to sow, water or pick the bed you stand at,
   click a bed to walk over and act, 1–8 to choose a seed, R to fill the can at the well, B for the
   stall, F to sell the basket, N to end the day.
@@ -36,6 +38,7 @@ no library, no build step and no network request. Each module has one job:
 | `game/src/crops.js` | the crop catalogue and its economics |
 | `game/src/seasons.js` | calendar, weather, clock text |
 | `game/src/garden.js` | beds, growth, plant/water/harvest, day close |
+| `game/src/orders.js` | the village's market orders and their delivery |
 | `game/src/control.js` | walking, collision, what E does at a bed |
 | `game/src/world.js` | sky, lawn, cottage, well, stall, beds, props |
 | `game/src/scenery.js` | cached lawn and soil tiles (60 fps) |

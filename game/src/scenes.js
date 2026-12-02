@@ -4,7 +4,8 @@
 
 import { BEDS, DAY } from './config.js';
 import { createBeds } from './garden.js';
-import { makeRng, rollWeather } from './seasons.js';
+import { makeRng } from './seasons.js';
+import { makeOrders } from './orders.js';
 
 function baseState(overrides = {}) {
   return {
@@ -63,6 +64,7 @@ function coverScene(seed) {
   garden.beds[2 * 4 + 1].moisture = 74;
   garden.beds[2 * 4 + 2].moisture = 52;
   const state = baseState({ t: 9.4, captions: true, player: { x: 604, y: 444, dir: 'up', walking: false, walkClock: 0, pouring: false } });
+  state.orders = makeOrders(state, makeRng(4242), state.year * 48 + state.season * 8 + state.dayInSeason);
   return { state, garden, prompt: { bed: garden.beds[0 * 4 + 2], action: 'harvest' } };
 }
 
@@ -84,6 +86,7 @@ function wateringScene(seed) {
     player: { x: 532, y: 378, dir: 'left', walking: false, walkClock: 0, pouring: true },
     toasts: [{ text: 'Watered the Sunbell \u00b7 soil 36% \u2192 78%', life: 1.6, rise: 0.1, tone: 'rgba(143,208,232,0.8)' }],
   });
+  state.orders = makeOrders(state, makeRng(99), state.year * 48 + state.season * 8 + state.dayInSeason);
   return { state, garden, prompt: { bed, action: 'water' }, water: { x: 512, y: 352, dir: -1 } };
 }
 
@@ -105,6 +108,7 @@ function harvestScene(seed) {
     player: { x: 626, y: 312, dir: 'up', walking: false, walkClock: 0, pouring: false },
     toasts: [{ text: 'Harvested 2 \u00d7 Honeygourd', life: 1.6, rise: 0.1, tone: 'rgba(166,224,122,0.85)' }],
   });
+  state.orders = makeOrders(state, makeRng(7), state.year * 48 + state.season * 8 + state.dayInSeason);
   return { state, garden, prompt: { bed: garden.beds[0 * 4 + 1], action: 'harvest' }, sparkle: { x: 626, y: 246 } };
 }
 
@@ -143,6 +147,7 @@ function duskScene(seed) {
     player: { x: 532, y: 510, dir: 'up', walking: false, walkClock: 0, pouring: false },
     toasts: [{ text: 'Dusk \u00b7 6 picked, 9 ripe for tomorrow', life: 1.6, rise: 0.1, tone: 'rgba(240,199,94,0.8)' }],
   });
+  state.orders = makeOrders(state, makeRng(31), state.year * 48 + state.season * 8 + state.dayInSeason);
   return { state, garden, summary };
 }
 

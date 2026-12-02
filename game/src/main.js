@@ -14,6 +14,7 @@ import { drawAmbient, drawRain, drawParticles, spawnWater, spawnSplash, spawnSoi
 import { drawHud, drawPrompt, drawToast, drawTitle, drawDaySummary, drawShop, drawBedCaption, label } from './hud.js';
 import { clockText, seasonName, makeRng, weatherInfo } from './seasons.js';
 import { sfx } from './audio.js';
+import { makeOrders, deliverOrders, expireOrders } from './orders.js';
 import { buildScene } from './scenes.js';
 
 const canvas = document.getElementById('game');
@@ -32,6 +33,23 @@ fitCanvas();
 function toast(state, text, tone) {
   state.toasts.push({ text, life: 2, rise: 0, tone });
   if (state.toasts.length > 3) state.toasts.shift();
+}
+
+function dayIndex(state) {
+  return state.year * 48 + state.season * 8 + state.dayInSeason;
+}
+
+function rollOrders(state, garden) {
+  const rng = freshRng(state);
+  const kept = state.orders ? expireOrders(state.orders, dayIndex(state)) : [];
+  const fresh = makeOrders(state, rng, dayIndex(state));
+  const merged = kept.slice();
+  for (const order of fresh) {
+    if (merged.length >= 3) break;
+    if (merged.some((o) => o.cropId === order.cropId)) continue;
+    merged.push(order);
+  }
+  state.orders = merged.slice(0, 3);
 }
 
 function newGame() {
@@ -55,7 +73,9 @@ function newGame() {
     summary: null,
     fade: 0,
     shopStock: null,
+    orders: [],
   };
+  state.orders = makeOrders(state, freshRng(state), dayIndex(state));
   return { state, garden };
 }
 
@@ -151,10 +171,21 @@ function buy(index) {
   }
 }
 
+function deliver() {
+  const paid = deliverOrders(garden, state.orders);
+  for (const order of paid) {
+    spawnCoinPop(state.player.x, state.player.y - 44);
+    toast(state, `${order.buyer} takes ${order.count} × ${order.cropName} — ${order.reward} coins`, 'rgba(166,224,122,0.85)');
+  }
+  if (paid.length > 0) sfx.coin();
+  return paid.length;
+}
+
 function sell() {
+  const delivered = deliver();
   const result = sellHarvest(garden, state);
   if (result.total <= 0) {
-    toast(state, 'The basket is empty');
+    if (delivered === 0) toast(state, 'The basket is empty');
     sfx.deny();
     return;
   }
