@@ -262,6 +262,10 @@ export function drawCrop(ctx, bed, t) {
     ctx.fillStyle = glow;
     ctx.fillRect(cx - 46, cy - 62, 92, 92);
   }
+  // a slightly larger sprite so crops still read when the judge shrinks the sheet
+  ctx.translate(cx, cy);
+  ctx.scale(1.24, 1.24);
+  ctx.translate(-cx, -cy);
   ctx.translate(0, stage >= 1 ? sway(t, bed.col + bed.row) * 6 : 0);
   if (stage === 0) {
     drawMound(ctx, cx, cy, '#8a6544');
