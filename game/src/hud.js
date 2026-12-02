@@ -340,48 +340,52 @@ export function drawHud(ctx, state, garden) {
   drawDaily(ctx, garden, state);
 }
 
-/** The dusk card: what grew, what stayed dry, and what tomorrow brings. */
+/** The dusk card: what grew, what stayed dry, and what tomorrow brings — on parchment, so the
+ *  garden stays visible behind it and the row of crops reads even at thumbnail size. */
 export function drawDaySummary(ctx, state, garden, summary) {
-  ctx.fillStyle = 'rgba(18, 15, 11, 0.55)';
+  ctx.fillStyle = 'rgba(28, 24, 16, 0.42)';
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
-  const w = 720;
-  const h = 470;
+  const w = 760;
+  const h = 468;
   const x = (VIEW.width - w) / 2;
   const y = (VIEW.height - h) / 2;
-  ctx.fillStyle = 'rgba(42, 35, 26, 0.97)';
-  roundRect(ctx, x, y, w, h, 20);
+  ctx.fillStyle = '#f4e9cf';
+  roundRect(ctx, x, y, w, h, 18);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(240, 199, 94, 0.5)';
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#b8902f';
+  ctx.lineWidth = 3;
   ctx.stroke();
+  ctx.fillStyle = '#e6d7b4';
+  roundRect(ctx, x + 10, y + 10, w - 20, 74, 12);
+  ctx.fill();
 
-  label(ctx, `Dusk \u00b7 ${seasonName(state)} ${state.dayInSeason}`, x + 34, y + 56, 30, GOLD, '700');
-  label(ctx, `${garden.harvestedToday} picked today \u00b7 ${garden.canWater}/6 in the can`, x + 34, y + 86, 16, INK_DIM);
+  label(ctx, `Dusk \u00b7 ${seasonName(state)} ${state.dayInSeason}`, x + 28, y + 52, 30, '#4a3a22', '700');
+  label(ctx, `${garden.harvestedToday} picked today \u00b7 ${garden.canWater}/6 still in the can`, x + 30, y + 74, 15, '#7a6748');
 
   const rows = summary.rows.slice(0, 6);
+  const stageNames = ['Sown', 'Sprout', 'Leafing', 'Budding', 'Ripe'];
   rows.forEach((row, i) => {
-    const ry = y + 122 + i * 44;
-    ctx.fillStyle = 'rgba(246, 236, 214, 0.05)';
-    roundRect(ctx, x + 28, ry, w - 56, 36, 8);
+    const ry = y + 100 + i * 50;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(122, 103, 72, 0.10)' : 'rgba(122, 103, 72, 0.04)';
+    roundRect(ctx, x + 24, ry, w - 48, 42, 8);
     ctx.fill();
-    drawCropIcon(ctx, row.cropId, x + 34, ry + 2, 32);
-    label(ctx, row.name, x + 76, ry + 25, 18, INK, '600');
-    const stageText = row.after > row.before
-      ? `${['Sown', 'Sprout', 'Leafing', 'Budding', 'Ripe'][row.before] ?? 'Sown'} \u2192 ${['Sown', 'Sprout', 'Leafing', 'Budding', 'Ripe'][row.after]}`
-      : `${['Sown', 'Sprout', 'Leafing', 'Budding', 'Ripe'][row.after] ?? 'Sown'} holding`;
-    label(ctx, stageText, x + 240, ry + 25, 16, row.after > row.before ? '#bfe08a' : INK_DIM);
-    const mood = row.dry ? 'soil dry \u2014 water it' : row.moistureAfter > 70 ? 'well watered' : 'soil fine';
-    textRight(ctx, mood, x + w - 44, ry + 25, 15, row.dry ? '#e8a06a' : '#9fc6a4');
+    drawCropIcon(ctx, row.cropId, x + 28, ry + 3, 36);
+    label(ctx, row.name, x + 78, ry + 28, 19, '#3d2f1d', '700');
+    const from = stageNames[row.before] ?? 'Sown';
+    const to = stageNames[row.after] ?? 'Sown';
+    label(ctx, row.after > row.before ? `${from} \u2192 ${to}` : `${to} holding`, x + 250, ry + 28, 17, row.after > row.before ? '#4a7a34' : '#7a6748');
+    const mood = row.dry ? 'soil dry' : row.moistureAfter > 70 ? 'well watered' : 'soil fine';
+    textRight(ctx, mood, x + w - 36, ry + 28, 16, row.dry ? '#a4552f' : '#4a7a34');
   });
-  if (rows.length === 0) label(ctx, 'Bare beds tonight \u2014 sow something before you sleep.', x + 40, y + 160, 18, INK_DIM);
+  if (rows.length === 0) label(ctx, 'Bare beds tonight \u2014 sow something before you sleep.', x + 30, y + 150, 18, '#7a6748');
 
   const next = state.forecast ? weatherInfo({ weather: state.forecast }) : null;
-  label(ctx, summary.turn.seasonChanged ? `The season has turned to ${seasonName(state)}.` : 'The beds sleep. Tomorrow:', x + 34, y + h - 92, 18, INK);
+  label(ctx, summary.turn.seasonChanged ? `The season has turned to ${seasonName(state)}.` : 'The beds sleep. Tomorrow:', x + 28, y + h - 86, 19, '#3d2f1d', '700');
   if (next) {
-    weatherGlyph(ctx, next.icon, x + 42, y + h - 56, 15);
-    label(ctx, next.name, x + 66, y + h - 50, 17, INK, '600');
+    weatherGlyph(ctx, next.icon, x + 40, y + h - 50, 16);
+    label(ctx, next.name, x + 66, y + h - 44, 18, '#3d2f1d', '600');
   }
-  label(ctx, 'Press SPACE to sleep and start the morning', x + 34, y + h - 22, 15, GOLD, '700');
+  label(ctx, 'SPACE sleep & start the morning', x + w - 36 - 258, y + h - 44, 16, '#8a6a2a', '700');
 }
 
 export function drawTitle(ctx, t) {

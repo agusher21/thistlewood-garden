@@ -122,6 +122,17 @@ function duskScene(seed) {
   garden.beds[2 * 4 + 3].moisture = 26;
   sow(garden, 2, 3, 'frostkale', 0.55);
   garden.harvestedToday = 6;
+  const summary = {
+    rows: [
+      { bed: garden.beds[0], cropId: 'emberpepper', name: 'Emberpepper', before: 2, after: 3, dry: false, moistureAfter: 68, moistureBefore: 86 },
+      { bed: garden.beds[1], cropId: 'honeygourd', name: 'Honeygourd', before: 3, after: 3, dry: true, moistureAfter: 22, moistureBefore: 40 },
+      { bed: garden.beds[2], cropId: 'moonpea', name: 'Moonpea', before: 3, after: 4, dry: false, moistureAfter: 60, moistureBefore: 78 },
+      { bed: garden.beds[5], cropId: 'frostkale', name: 'Frostkale', before: 2, after: 3, dry: false, moistureAfter: 74, moistureBefore: 90 },
+      { bed: garden.beds[6], cropId: 'rootbeet', name: 'Rootbeet', before: 4, after: 4, dry: false, moistureAfter: 58, moistureBefore: 76 },
+      { bed: garden.beds[7], cropId: 'sunbell', name: 'Sunbell', before: 4, after: 4, dry: true, moistureAfter: 26, moistureBefore: 44 },
+    ],
+    turn: { seasonChanged: false, season: 'Summer', day: 4 },
+  };
   const state = baseState({
     t: 15.5,
     minutes: DAY.endMinutes - 92,
@@ -130,7 +141,7 @@ function duskScene(seed) {
     player: { x: 532, y: 510, dir: 'up', walking: false, walkClock: 0, pouring: false },
     toasts: [{ text: 'Dusk \u00b7 6 picked, 9 ripe for tomorrow', life: 1.6, rise: 0.1, tone: 'rgba(240,199,94,0.8)' }],
   });
-  return { state, garden };
+  return { state, garden, summary };
 }
 
 const SCENES = {
