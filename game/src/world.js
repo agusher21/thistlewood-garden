@@ -4,6 +4,7 @@
 
 import { BEDS, FIELD, PALETTE, PLACES, VIEW } from './config.js';
 import { getLawnLayer, getSoilLayer } from './scenery.js';
+import { isFairDay } from './seasons.js';
 import { duskAmount } from './seasons.js';
 
 // ---- shared drawing helpers -------------------------------------------------------------
@@ -396,6 +397,48 @@ function drawBench(ctx) {
   }
 }
 
+/** Bunting over the stall and a flag on the cottage roof: it is the harvest fair. */
+function drawFairBunting(ctx, state) {
+  if (!isFairDay(state)) return;
+  const { stall, cottage } = PLACES;
+  const left = stall.x - 26;
+  const right = stall.x + stall.w + 12;
+  const top = stall.y - 6;
+  ctx.strokeStyle = '#8a5f3c';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(left, top - 26);
+  ctx.quadraticCurveTo((left + right) / 2, top + 4, right, top - 30);
+  ctx.stroke();
+  const flags = ['#c4553f', '#f2d16b', '#7fae4e', '#dfe4f0'];
+  for (let i = 0; i < 8; i += 1) {
+    const t = i / 7;
+    const fx = left + (right - left) * t;
+    const fy = top - 26 + Math.sin(t * Math.PI) * 26;
+    ctx.fillStyle = flags[i % flags.length];
+    ctx.beginPath();
+    ctx.moveTo(fx - 5, fy);
+    ctx.lineTo(fx + 5, fy);
+    ctx.lineTo(fx, fy + 11);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // a pennant on the cottage ridge
+  ctx.strokeStyle = '#6f4a2e';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(cottage.x + cottage.w / 2, cottage.y - 16);
+  ctx.lineTo(cottage.x + cottage.w / 2, cottage.y - 54);
+  ctx.stroke();
+  ctx.fillStyle = '#c4553f';
+  ctx.beginPath();
+  ctx.moveTo(cottage.x + cottage.w / 2, cottage.y - 54);
+  ctx.lineTo(cottage.x + cottage.w / 2 + 26, cottage.y - 47);
+  ctx.lineTo(cottage.x + cottage.w / 2, cottage.y - 38);
+  ctx.closePath();
+  ctx.fill();
+}
+
 /** Lantern posts along the top of the lawn: dark by day, warm pools by dusk. */
 function drawLanterns(ctx, dusk) {
   for (const lx of [352, 700, 1048]) {
@@ -697,6 +740,7 @@ export function drawGround(ctx, state, garden) {
   drawGardenProps(ctx);
   drawChickens(ctx, state.t);
   drawSmallLife(ctx, state.t);
+  drawFairBunting(ctx, state);
   drawLanterns(ctx, duskAmount(state));
   for (const bed of garden.beds) drawBed(ctx, bed);
 

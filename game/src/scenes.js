@@ -145,6 +145,7 @@ function duskScene(seed) {
   const state = baseState({
     t: 15.5,
     standing: 21,
+    dayInSeason: 8,
     minutes: DAY.endMinutes - 92,
     weather: 'clear',
     forecast: ['drizzle', 'overcast', 'clear'],
