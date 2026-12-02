@@ -7,7 +7,7 @@ import { CROPS, CROP_ORDER, stockForSeason } from './crops.js';
 import { createPlayer, actOnBed, nearestBed, bedAtPoint, approachPoint, faceBed, refillAtWell, atStall, bedCentre, movePlayer, routeTo } from './control.js';
 import { emptyGarden, closeDay, buySeed, sellHarvest, freshRng, stageOf } from './garden.js';
 import { attachInput, drainQueue, axis, clearQueue, pointer, debugQueue } from './input.js';
-import { drawGround } from './world.js';
+import { drawGround, roundRect } from './world.js';
 import { drawCrop } from './plants.js';
 import { drawPlayer } from './character.js';
 import { drawAmbient, drawRain, drawParticles, spawnWater, spawnSplash, spawnSoil, spawnSparkle, spawnCoinPop, updateParticles, clearParticles } from './fx.js';
@@ -53,6 +53,7 @@ function newGame() {
     player: createPlayer(),
     pending: null,
     summary: null,
+    fade: 0,
     shopStock: null,
   };
   return { state, garden };
@@ -116,6 +117,7 @@ function refill() {
 }
 
 function endDay() {
+  state.fade = 1;
   clearParticles();
   state.summary = closeDay(garden, state, freshRng(state));
   state.mode = 'dusk';
@@ -259,6 +261,7 @@ function shopRowAt() {
 
 function update(dt) {
   state.t += dt;
+  if (state.fade > 0) state.fade = Math.max(0, state.fade - dt * 2.2);
   handleVerbs();
   for (const t of state.toasts) {
     t.life -= dt;
@@ -311,12 +314,26 @@ function movePlayerStep(dt, dx, dy) {
 
 // ---- draw ----
 
+function roundRectStroke(ctx, x, y, w, h, r) {
+  roundRect(ctx, x, y, w, h, r);
+  ctx.stroke();
+}
+
 function drawWorld() {
   drawGround(ctx, state, garden);
   drawAmbient(ctx, state, state.t);
   for (const bed of garden.beds) drawCrop(ctx, bed, state.t);
   if (state.captions) {
     for (const bed of garden.beds) drawBedCaption(ctx, bed);
+  }
+  // a bed under the pointer gets a soft gold ring: the mouse reads as a tool too
+  if (state.mode === 'play' && !state.shotPrompt) {
+    const hovered = bedAtPoint(pointerPos.x, pointerPos.y, garden.beds);
+    if (hovered) {
+      ctx.strokeStyle = 'rgba(240, 199, 94, 0.75)';
+      ctx.lineWidth = 2.4;
+      roundRectStroke(ctx, hovered.x - 9, hovered.y - 9, hovered.w + 18, hovered.h + 18, 11);
+    }
   }
   drawPlayer(ctx, state.player, state.t, { hasBasket: Object.values(garden.harvest).some((n) => n > 0) });
   drawParticles(ctx);
@@ -347,6 +364,10 @@ function render() {
   drawGameHud();
   if (state.mode === 'shop') drawShop(ctx, state, garden, stockForSeason(seasonName(state)));
   if (state.mode === 'dusk' && state.summary) drawDaySummary(ctx, state, garden, state.summary);
+  if (state.fade > 0) {
+    ctx.fillStyle = `rgba(16, 12, 8, ${state.fade * 0.35})`;
+    ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+  }
 }
 
 // ---- posed screenshots ----

@@ -360,8 +360,10 @@ export function drawCrop(ctx, bed, t) {
   }
   plantShadow(ctx, cx, cy + 2, 26 + stage * 3);
   // a slightly larger sprite so crops still read when the judge shrinks the sheet
+  const bedSeed = ((bed.col * 7 + bed.row * 13) % 5) - 2;
+  const grow = 1.24 + bedSeed * 0.035;
   ctx.translate(cx, cy);
-  ctx.scale(1.26, 1.26);
+  ctx.scale(grow, grow);
   ctx.translate(-cx, -cy);
   ctx.translate(0, stage >= 1 ? sway(t, bed.col + bed.row) * 6 : 0);
   if (stage === 0) {

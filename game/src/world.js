@@ -3,6 +3,7 @@
 // so the garden has depth without a single image asset.
 
 import { BEDS, FIELD, PALETTE, PLACES, VIEW } from './config.js';
+import { getLawnLayer, getSoilLayer } from './scenery.js';
 import { duskAmount } from './seasons.js';
 
 // ---- shared drawing helpers -------------------------------------------------------------
@@ -112,54 +113,8 @@ function drawSky(ctx, state) {
 // ---- lawn ------------------------------------------------------------------------------
 
 function drawLawn(ctx, state) {
+  ctx.drawImage(getLawnLayer(), 0, 0);
   const dusk = duskAmount(state);
-  ctx.fillStyle = PALETTE.grass;
-  ctx.fillRect(0, FIELD.y - 10, VIEW.width, FIELD.h + 128);
-
-  // broad tonal patches keep the lawn from reading as one flat green
-  const patches = [
-    [180, 220, 240, 120, 'rgba(255, 246, 200, 0.10)'],
-    [780, 300, 320, 150, 'rgba(28, 60, 26, 0.13)'],
-    [420, 520, 300, 110, 'rgba(255, 246, 200, 0.07)'],
-    [1060, 520, 260, 120, 'rgba(28, 60, 26, 0.10)'],
-  ];
-  for (const [x, y, rx, ry, colour] of patches) {
-    const grad = ctx.createRadialGradient(x, y, 4, x, y, Math.max(rx, ry));
-    grad.addColorStop(0, colour);
-    grad.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(x - rx, y - ry, rx * 2, ry * 2);
-  }
-
-  // mown stripes, very faint
-  for (let i = 0; i < 10; i += 1) {
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.028)' : 'rgba(0,0,0,0.028)';
-    ctx.fillRect(0, FIELD.y - 10 + i * 50, VIEW.width, 50);
-  }
-
-  // grass tufts and clover, seeded so the frame is stable
-  const rnd = seeded(9137);
-  for (let i = 0; i < 240; i += 1) {
-    const x = 26 + rnd() * (VIEW.width - 52);
-    const y = FIELD.y + rnd() * (FIELD.h + 60);
-    const h = 4 + rnd() * 8;
-    ctx.strokeStyle = rnd() > 0.5 ? 'rgba(86, 124, 63, 0.55)' : 'rgba(136, 178, 102, 0.5)';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.quadraticCurveTo(x + 1, y - h * 0.6, x + (rnd() - 0.5) * 5, y - h);
-    ctx.stroke();
-  }
-  // tiny wildflowers
-  for (let i = 0; i < 46; i += 1) {
-    const x = 40 + rnd() * (VIEW.width - 90);
-    const y = FIELD.y + 40 + rnd() * (FIELD.h + 40);
-    if (x > 360 && x < 1080 && y > 200 && y < 560) continue;
-    ctx.fillStyle = ['#f6f0cf', '#f0cf7a', '#dfe8f2'][i % 3];
-    ctx.beginPath();
-    ctx.arc(x, y, 2.1, 0, Math.PI * 2);
-    ctx.fill();
-  }
   if (dusk > 0) {
     ctx.fillStyle = `rgba(40, 44, 80, ${dusk * 0.22})`;
     ctx.fillRect(0, FIELD.y - 10, VIEW.width, FIELD.h + 128);
@@ -461,6 +416,102 @@ function drawLanterns(ctx, dusk) {
   }
 }
 
+/** Three hens pecking by the cottage: the garden is lived in, not a diagram. */
+function drawChickens(ctx, t) {
+  const hens = [
+    { x: 232, y: 356, phase: 0.0, body: '#f4ead2' },
+    { x: 268, y: 392, phase: 1.7, body: '#d9944a' },
+    { x: 214, y: 408, phase: 3.1, body: '#f4ead2' },
+  ];
+  for (const hen of hens) {
+    const peck = Math.max(0, Math.sin(t * 2.2 + hen.phase)) ** 3;
+    const bob = Math.sin(t * 5 + hen.phase) * 1.2;
+    groundShadow(ctx, hen.x, hen.y + 2, 13, 5, 0.22);
+    ctx.fillStyle = hen.body;
+    ctx.beginPath();
+    ctx.ellipse(hen.x, hen.y - 8 + bob, 11, 8, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 250, 232, 0.6)';
+    ctx.beginPath();
+    ctx.ellipse(hen.x - 2, hen.y - 11 + bob, 6, 3.4, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+    // head dips to peck
+    const hx = hen.x + 8;
+    const hy = hen.y - 12 + peck * 9 + bob;
+    ctx.fillStyle = hen.body;
+    ctx.beginPath();
+    ctx.arc(hx, hy, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#c94f3a';
+    ctx.beginPath();
+    ctx.ellipse(hx, hy - 5, 3.4, 2.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e8a23a';
+    ctx.beginPath();
+    ctx.moveTo(hx + 4, hy);
+    ctx.lineTo(hx + 9, hy + 1.6);
+    ctx.lineTo(hx + 4, hy + 3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#33261c';
+    ctx.beginPath();
+    ctx.arc(hx + 1.6, hy - 1, 1.1, 0, Math.PI * 2);
+    ctx.fill();
+    // tail
+    ctx.fillStyle = hen.body;
+    ctx.beginPath();
+    ctx.moveTo(hen.x - 9, hen.y - 12 + bob);
+    ctx.lineTo(hen.x - 15, hen.y - 17 + bob);
+    ctx.lineTo(hen.x - 10, hen.y - 6 + bob);
+    ctx.closePath();
+    ctx.fill();
+    // legs
+    ctx.strokeStyle = '#c99a4a';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(hen.x - 2, hen.y - 1);
+    ctx.lineTo(hen.x - 3, hen.y + 3);
+    ctx.moveTo(hen.x + 3, hen.y - 1);
+    ctx.lineTo(hen.x + 4, hen.y + 3);
+    ctx.stroke();
+  }
+}
+
+/** A robin on the top rail and a few bees around the hive. */
+function drawSmallLife(ctx, t) {
+  const bird = { x: 566, y: FIELD.y - 12 };
+  ctx.fillStyle = '#8a5f3c';
+  ctx.beginPath();
+  ctx.ellipse(bird.x, bird.y, 6, 4.4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#c4553f';
+  ctx.beginPath();
+  ctx.arc(bird.x + 4.6, bird.y - 3.4, 3.6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#e8a23a';
+  ctx.beginPath();
+  ctx.moveTo(bird.x + 8, bird.y - 3.6);
+  ctx.lineTo(bird.x + 11.4, bird.y - 2.6);
+  ctx.lineTo(bird.x + 8, bird.y - 1.4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#33261c';
+  ctx.beginPath();
+  ctx.arc(bird.x + 5.4, bird.y - 4.4, 1, 0, Math.PI * 2);
+  ctx.fill();
+  for (let i = 0; i < 4; i += 1) {
+    const ang = t * 1.6 + i * 1.7;
+    const bx = 996 + Math.cos(ang) * (26 + i * 6);
+    const by = 522 + Math.sin(ang * 1.3) * 16;
+    ctx.fillStyle = 'rgba(232, 190, 60, 0.95)';
+    ctx.beginPath();
+    ctx.arc(bx, by, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(40, 32, 18, 0.7)';
+    ctx.fillRect(bx - 1, by - 0.6, 2, 1.2);
+  }
+}
+
 /** A scarecrow, a hive, a wheelbarrow and a compost bin: the garden's own furniture. */
 function drawGardenProps(ctx) {
   // scarecrow at the west end of the beds
@@ -502,8 +553,8 @@ function drawGardenProps(ctx) {
   ctx.fill();
 
   // beehive on a stand, south-east of the beds
-  const hx = 1072;
-  const hy = 556;
+  const hx = 996;
+  const hy = 560;
   groundShadow(ctx, hx, hy + 4, 16, 6, 0.22);
   fillRound(ctx, hx - 12, hy - 6, 24, 8, 3, '#6f4a2e');
   for (let i = 0; i < 3; i += 1) {
@@ -518,8 +569,8 @@ function drawGardenProps(ctx) {
   ctx.fill();
 
   // wheelbarrow against the east wall
-  const wx = 1108;
-  const wy = 596;
+  const wx = 1046;
+  const wy = 578;
   fillRound(ctx, wx - 22, wy - 22, 46, 20, 6, '#9a6b41');
   ctx.fillStyle = '#7d5433';
   ctx.fillRect(wx - 6, wy - 4, 4, 12);
@@ -543,67 +594,43 @@ function drawBed(ctx, bed) {
   fillRound(ctx, bed.x - 4, bed.y - 4, bed.w + 8, bed.h + 8, 8, '#8a5f3c');
   ctx.fillStyle = 'rgba(255, 240, 206, 0.30)';
   ctx.fillRect(bed.x - 4, bed.y - 4, bed.w + 8, 3);
-  // soil: darker at the wet bottom, lighter at the dry top
-  const soil = ctx.createLinearGradient(0, bed.y, 0, bed.y + bed.h);
-  const deep = wetness > 0.66 ? '#3a271c' : wetness < 0.24 ? '#7b5a3d' : '#57402e';
-  soil.addColorStop(0, wetness > 0.66 ? '#45301f' : '#66492f');
-  soil.addColorStop(1, deep);
-  ctx.fillStyle = soil;
-  roundRect(ctx, bed.x, bed.y, bed.w, bed.h, 6);
-  ctx.fill();
-  // raked furrows: soft ridges, uneven, never straight planks
-  for (let i = 0; i < 4; i += 1) {
-    const fy = bed.y + 16 + i * 17;
-    ctx.fillStyle = 'rgba(255, 236, 200, 0.08)';
+  // soil: a cached tile per moisture bucket, so a bed costs one blit
+  const bucket = Math.max(0, Math.min(4, Math.round(bed.moisture / 25)));
+  ctx.drawImage(getSoilLayer(bed, bucket), bed.x, bed.y);
+
+  // state icons above the bed: a thirsty droplet, a ripe star
+  const iconY = bed.y - 18;
+  if (bed.moisture < 30) {
+    ctx.fillStyle = 'rgba(30, 24, 17, 0.82)';
     ctx.beginPath();
-    ctx.moveTo(bed.x + 10, fy);
-    for (let px = bed.x + 10; px <= bed.x + bed.w - 10; px += 18) {
-      ctx.quadraticCurveTo(px + 9, fy - 2.4 + ((px / 18) % 2), px + 18, fy);
+    ctx.arc(bed.x + bed.w - 18, iconY, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e2924e';
+    ctx.beginPath();
+    ctx.moveTo(bed.x + bed.w - 18, iconY - 6);
+    ctx.quadraticCurveTo(bed.x + bed.w - 12, iconY + 1, bed.x + bed.w - 18, iconY + 4);
+    ctx.quadraticCurveTo(bed.x + bed.w - 24, iconY + 1, bed.x + bed.w - 18, iconY - 6);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(30, 24, 17, 0.9)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(bed.x + bed.w - 23, iconY + 5);
+    ctx.lineTo(bed.x + bed.w - 13, iconY - 5);
+    ctx.stroke();
+  } else if (bed.crop && bed.crop.growth >= 1) {
+    ctx.fillStyle = 'rgba(30, 24, 17, 0.82)';
+    ctx.beginPath();
+    ctx.arc(bed.x + bed.w - 18, iconY, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#a6e07a';
+    for (let i = 0; i < 5; i += 1) {
+      const a = -Math.PI / 2 + (i / 5) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.arc(bed.x + bed.w - 18 + Math.cos(a) * 5, iconY + Math.sin(a) * 5, 2.2, 0, Math.PI * 2);
+      ctx.fill();
     }
-    ctx.lineTo(bed.x + bed.w - 10, fy + 3);
-    ctx.lineTo(bed.x + 10, fy + 3);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(22, 14, 8, 0.22)';
-    ctx.beginPath();
-    ctx.moveTo(bed.x + 10, fy + 4);
-    for (let px = bed.x + 10; px <= bed.x + bed.w - 10; px += 18) {
-      ctx.quadraticCurveTo(px + 9, fy + 2.4, px + 18, fy + 4);
-    }
-    ctx.lineTo(bed.x + bed.w - 10, fy + 6);
-    ctx.lineTo(bed.x + 10, fy + 6);
-    ctx.fill();
   }
-  // crumbs and pebbles across the tilth
-  const crumb = seeded(31 + bed.col * 7 + bed.row * 19);
-  for (let i = 0; i < 34; i += 1) {
-    const px = bed.x + 6 + crumb() * (bed.w - 12);
-    const py = bed.y + 6 + crumb() * (bed.h - 12);
-    ctx.fillStyle = crumb() > 0.55 ? 'rgba(150, 116, 80, 0.42)' : 'rgba(26, 16, 9, 0.30)';
-    ctx.beginPath();
-    ctx.ellipse(px, py, 1.2 + crumb() * 2.6, 1 + crumb() * 1.8, crumb() * 3, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  if (wetness > 0.72) {
-    ctx.fillStyle = 'rgba(150, 210, 232, 0.10)';
-    roundRect(ctx, bed.x + 3, bed.y + 3, bed.w - 6, bed.h - 6, 5);
-    ctx.fill();
-  }
-  // clods and grit, seeded per bed so no two beds look stamped
-  const grit = seeded(900 + bed.col * 13 + bed.row * 29);
-  for (let i = 0; i < 26; i += 1) {
-    const gx = bed.x + 8 + grit() * (bed.w - 16);
-    const gy = bed.y + 8 + grit() * (bed.h - 16);
-    ctx.fillStyle = grit() > 0.5 ? 'rgba(120, 92, 62, 0.35)' : 'rgba(30, 20, 12, 0.28)';
-    ctx.beginPath();
-    ctx.ellipse(gx, gy, 1.4 + grit() * 2.2, 1 + grit() * 1.4, grit(), 0, Math.PI * 2);
-    ctx.fill();
-  }
-  // moisture strip on the near lip
-  const barW = bed.w - 26;
-  fillRound(ctx, bed.x + 13, bed.y + bed.h + 4, barW, 8, 4, 'rgba(18, 14, 9, 0.55)');
-  ctx.fillStyle = bed.moisture < 30 ? '#d98b4a' : '#7cc4de';
-  roundRect(ctx, bed.x + 13, bed.y + bed.h + 4, Math.max(6, barW * wetness), 8, 4);
-  ctx.fill();
+
   // compost pips
   for (let i = 0; i < Math.round(bed.compost); i += 1) {
     ctx.fillStyle = '#d9bd7d';
@@ -641,6 +668,8 @@ export function drawGround(ctx, state, garden) {
   drawStall(ctx);
   drawBench(ctx);
   drawGardenProps(ctx);
+  drawChickens(ctx, state.t);
+  drawSmallLife(ctx, state.t);
   drawLanterns(ctx, duskAmount(state));
   for (const bed of BEDS) drawBed(ctx, bed);
 
