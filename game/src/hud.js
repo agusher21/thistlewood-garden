@@ -40,6 +40,33 @@ function fillRound(ctx, x, y, w, h, r, colour) {
   ctx.fill();
 }
 
+let grainPattern = null;
+function paperGrain(ctx) {
+  if (grainPattern) return grainPattern;
+  const tile = document.createElement('canvas');
+  tile.width = 64;
+  tile.height = 64;
+  const g = tile.getContext('2d');
+  for (let i = 0; i < 900; i += 1) {
+    const v = Math.random();
+    g.fillStyle = v > 0.5 ? 'rgba(255, 244, 214, 0.05)' : 'rgba(20, 14, 8, 0.06)';
+    g.fillRect(Math.random() * 64, Math.random() * 64, 1.5, 1.5);
+  }
+  grainPattern = ctx.createPattern(tile, 'repeat');
+  return grainPattern;
+}
+
+function stitchedBorder(ctx, x, y, w, h, radius) {
+  ctx.save();
+  ctx.setLineDash([5, 4]);
+  ctx.lineDashOffset = 1;
+  ctx.strokeStyle = 'rgba(240, 199, 94, 0.28)';
+  ctx.lineWidth = 1;
+  roundRect(ctx, x + 4, y + 4, w - 8, h - 8, Math.max(4, radius - 4));
+  ctx.stroke();
+  ctx.restore();
+}
+
 function panel(ctx, x, y, w, h, radius = 14) {
   ctx.save();
   ctx.shadowColor = 'rgba(12, 8, 4, 0.45)';
@@ -56,6 +83,16 @@ function panel(ctx, x, y, w, h, radius = 14) {
   ctx.fillStyle = 'rgba(255, 244, 214, 0.07)';
   roundRect(ctx, x + 1, y + 1, w - 2, h * 0.34, radius - 2);
   ctx.fill();
+  // printed paper: a faint grain and a stitched inner rule
+  ctx.save();
+  roundRect(ctx, x, y, w, h, radius);
+  ctx.clip();
+  ctx.globalAlpha = 0.5;
+  ctx.fillStyle = paperGrain(ctx);
+  ctx.fillRect(x, y, w, h);
+  ctx.globalAlpha = 1;
+  ctx.restore();
+  stitchedBorder(ctx, x, y, w, h, radius);
 }
 
 function coin(ctx, x, y, r = 13) {

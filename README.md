@@ -37,7 +37,8 @@ no library, no build step and no network request. Each module has one job:
 | `game/src/seasons.js` | calendar, weather, clock text |
 | `game/src/garden.js` | beds, growth, plant/water/harvest, day close |
 | `game/src/control.js` | walking, collision, what E does at a bed |
-| `game/src/world.js` | sky, lawn, cottage, well, stall, beds |
+| `game/src/world.js` | sky, lawn, cottage, well, stall, beds, props |
+| `game/src/scenery.js` | cached lawn and soil tiles (60 fps) |
 | `game/src/plants.js` | crop sprites at five stages |
 | `game/src/character.js` | the gardener and the watering can |
 | `game/src/hud.js` | purse, almanac, seed pouch, can, basket |
