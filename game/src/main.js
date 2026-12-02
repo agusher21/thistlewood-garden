@@ -64,7 +64,7 @@ function newGame() {
     year: 1,
     minutes: DAY.startMinutes + 30,
     weather: 'clear',
-    forecast: 'bright',
+    forecast: ['bright', 'clear', 'overcast'],
     t: 0,
     toasts: [],
     captions: false,
@@ -74,6 +74,7 @@ function newGame() {
     fade: 0,
     shopStock: null,
     orders: [],
+    standing: 0,
   };
   state.orders = makeOrders(state, freshRng(state), dayIndex(state));
   return { state, garden };

@@ -38,7 +38,7 @@ export function makeOrders(state, rng, day) {
     const inSeason = crop.seasons.includes(state.season);
     const count = inSeason ? 3 + Math.floor(rng() * 4) : 1 + Math.floor(rng() * 3);
     const base = crop.sell * count;
-    const premium = inSeason ? 1.25 : 1.7;
+    const premium = (inSeason ? 1.25 : 1.7) * (state.dayInSeason === 8 ? 1.3 : 1);
     const reward = Math.max(6, Math.round(base * premium));
     const due = (day ?? 0) + 1 + Math.floor(rng() * 2);
     orders.push({

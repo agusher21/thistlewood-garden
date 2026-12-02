@@ -3,7 +3,7 @@
 
 import { BEDS } from './config.js';
 import { CROPS, STAGE_AT, seasonMultipliers } from './crops.js';
-import { seasonName, advanceCalendar, weatherInfo, makeRng } from './seasons.js';
+import { seasonName, advanceCalendar, weatherInfo, makeRng, isFairDay } from './seasons.js';
 
 export function createBeds() {
   return BEDS.map((bed, index) => ({
@@ -11,6 +11,8 @@ export function createBeds() {
     moisture: index % 3 === 0 ? 46 : 62,
     compost: index % 4 === 0 ? 2 : 1,
     crop: null,
+    lastFamily: null,
+    rotation: 0,
   }));
 }
 
@@ -57,7 +59,11 @@ export function plant(garden, bed) {
   if (bed.crop) return { ok: false, note: 'That bed is taken' };
   if ((garden.seeds[id] ?? 0) <= 0) return { ok: false, note: `No ${crop.name} seed left` };
   garden.seeds[id] -= 1;
-  bed.crop = { id, growth: 0.02, moisture: bed.moisture, dryDays: 0, harvests: 0 };
+  const family = crop.form;
+  // rotation: a new family in the same soil grows faster, the same family again tires it
+  if (bed.lastFamily === null) bed.rotation = 0;
+  else bed.rotation = bed.lastFamily === family ? -1 : 1;
+  bed.crop = { id, growth: 0.02, moisture: bed.moisture, dryDays: 0, harvests: 0, family };
   bed.moisture = Math.max(bed.moisture, 40);
   return { ok: true, note: `${crop.name} sown`, kind: 'plant' };
 }
@@ -84,6 +90,7 @@ export function harvest(garden, bed) {
   garden.harvest[crop.name] = (garden.harvest[crop.name] ?? 0) + amount;
   garden.harvestedToday += amount;
   bed.compost = Math.max(0, bed.compost - 0.5);
+  bed.lastFamily = crop.form;
   if (crop.regrow) {
     bed.crop.growth = 0.62;
     bed.moisture = Math.max(20, bed.moisture - 18);
@@ -118,7 +125,8 @@ export function closeDay(garden, state, rng) {
       const mul = seasonMultipliers(bed.crop.id, season);
       bed.moisture = Math.max(0, bed.moisture - crop.thirst * 16 - 6);
       const dry = bed.moisture < 32;
-      const step = (1 / crop.growDays) * mul.growth * weather.growth * (0.9 + bed.compost * 0.08) * (dry ? 0.34 : 1);
+      const rotation = bed.rotation === 1 ? 1.2 : bed.rotation === -1 ? 0.85 : 1;
+      const step = (1 / crop.growDays) * mul.growth * weather.growth * (0.9 + bed.compost * 0.08) * rotation * (dry ? 0.34 : 1);
       bed.crop.growth = Math.min(1, bed.crop.growth + step);
       bed.crop.dryDays = dry ? bed.crop.dryDays + 1 : 0;
       rows.push({
@@ -149,12 +157,13 @@ export function sellHarvest(garden, state) {
   const season = seasonName(state);
   let total = 0;
   const sold = [];
+  const fair = isFairDay(state) ? 1.8 : 1;
   for (const [name, count] of Object.entries(garden.harvest)) {
     if (count <= 0) continue;
     const id = Object.keys(CROPS).find((key) => CROPS[key].name === name);
     if (!id) continue;
     const crop = CROPS[id];
-    const price = Math.round(crop.sell * seasonMultipliers(id, season).price);
+    const price = Math.round(crop.sell * seasonMultipliers(id, season).price * fair);
     total += price * count;
     sold.push({ name, count, price });
   }

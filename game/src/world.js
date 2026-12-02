@@ -631,6 +631,33 @@ function drawBed(ctx, bed) {
     }
   }
 
+  // rotation mark: green when the soil took a new family, amber when it is tiring of one
+  if (bed.rotation !== 0) {
+    const rx = bed.x + 12;
+    const ry = bed.y + bed.h - 12;
+    ctx.fillStyle = bed.rotation > 0 ? '#8fc472' : '#d98b4a';
+    ctx.beginPath();
+    ctx.arc(rx, ry, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#22301c';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    if (bed.rotation > 0) {
+      ctx.moveTo(rx, ry + 3);
+      ctx.lineTo(rx, ry - 3);
+      ctx.moveTo(rx - 3.2, ry - 0.2);
+      ctx.lineTo(rx, ry - 3.4);
+      ctx.lineTo(rx + 3.2, ry - 0.2);
+    } else {
+      ctx.moveTo(rx, ry - 3);
+      ctx.lineTo(rx, ry + 3);
+      ctx.moveTo(rx - 3.2, ry + 0.2);
+      ctx.lineTo(rx, ry + 3.4);
+      ctx.lineTo(rx + 3.2, ry + 0.2);
+    }
+    ctx.stroke();
+  }
+
   // compost pips
   for (let i = 0; i < Math.round(bed.compost); i += 1) {
     ctx.fillStyle = '#d9bd7d';
@@ -671,7 +698,7 @@ export function drawGround(ctx, state, garden) {
   drawChickens(ctx, state.t);
   drawSmallLife(ctx, state.t);
   drawLanterns(ctx, duskAmount(state));
-  for (const bed of BEDS) drawBed(ctx, bed);
+  for (const bed of garden.beds) drawBed(ctx, bed);
 
   // one warm light from the upper left, and a vignette to close the frame
   const light = ctx.createLinearGradient(120, 90, VIEW.width * 0.8, VIEW.height * 0.9);

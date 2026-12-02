@@ -15,7 +15,7 @@ function baseState(overrides = {}) {
     year: 1,
     minutes: DAY.startMinutes + 62 * 4,
     weather: 'bright',
-    forecast: 'clear',
+    forecast: ['clear', 'bright', 'overcast'],
     t: 6.2,
     toasts: [],
     captions: false,
@@ -24,9 +24,10 @@ function baseState(overrides = {}) {
   };
 }
 
-function sow(garden, row, col, cropId, growth) {
+function sow(garden, row, col, cropId, growth, rotation = 0) {
   const bed = garden.beds[row * 4 + col];
   bed.crop = { id: cropId, growth, moisture: bed.moisture, dryDays: 0, harvests: 0 };
+  bed.rotation = rotation;
   return bed;
 }
 
@@ -48,12 +49,12 @@ function emptyGardenWith(coins, seeds, harvest, canWater) {
 function coverScene(seed) {
   const garden = emptyGardenWith(96, { sunbell: 3, rootbeet: 2, moonpea: 2, emberpepper: 1, dawnwheat: 1 }, { Honeygourd: 1, Sunbell: 3 }, 5);
   sow(garden, 0, 0, 'sunbell', 0.26);
-  sow(garden, 0, 1, 'emberpepper', 0.56);
+  sow(garden, 0, 1, 'emberpepper', 0.56, 1);
   sow(garden, 0, 2, 'honeygourd', 1);
   sow(garden, 0, 3, 'rootbeet', 0.1);
-  sow(garden, 1, 0, 'moonpea', 1);
+  sow(garden, 1, 0, 'moonpea', 1, 1);
   sow(garden, 1, 1, 'frostkale', 0.47);
-  sow(garden, 1, 2, 'glowcap', 0.79);
+  sow(garden, 1, 2, 'glowcap', 0.79, -1);
   sow(garden, 1, 3, 'dawnwheat', 1);
   sow(garden, 2, 0, 'dawnwheat', 0.3);
   sow(garden, 2, 1, 'sunbell', 0.73);
@@ -63,7 +64,7 @@ function coverScene(seed) {
   garden.beds[1 * 4 + 1].moisture = 88;
   garden.beds[2 * 4 + 1].moisture = 74;
   garden.beds[2 * 4 + 2].moisture = 52;
-  const state = baseState({ t: 9.4, captions: true, player: { x: 604, y: 444, dir: 'up', walking: false, walkClock: 0, pouring: false } });
+  const state = baseState({ t: 9.4, captions: true, standing: 14, dayInSeason: 6, player: { x: 604, y: 444, dir: 'up', walking: false, walkClock: 0, pouring: false } });
   state.orders = makeOrders(state, makeRng(4242), state.year * 48 + state.season * 8 + state.dayInSeason);
   return { state, garden, prompt: { bed: garden.beds[0 * 4 + 2], action: 'harvest' } };
 }
@@ -82,6 +83,7 @@ function wateringScene(seed) {
   garden.wateredToday = 3;
   const state = baseState({
     t: 11.2,
+    standing: 9,
     minutes: DAY.startMinutes + 78 * 5,
     player: { x: 532, y: 378, dir: 'left', walking: false, walkClock: 0, pouring: true },
     toasts: [{ text: 'Watered the Sunbell \u00b7 soil 36% \u2192 78%', life: 1.6, rise: 0.1, tone: 'rgba(143,208,232,0.8)' }],
@@ -95,7 +97,7 @@ function harvestScene(seed) {
   const garden = emptyGardenWith(142, { sunbell: 1, rootbeet: 1, moonpea: 2, frostkale: 1 }, { Honeygourd: 2, Emberpepper: 3, Moonpea: 4, Dawnwheat: 3 }, 3);
   sow(garden, 0, 1, 'emberpepper', 1);
   sow(garden, 0, 2, 'honeygourd', 1);
-  sow(garden, 1, 0, 'moonpea', 1);
+  sow(garden, 1, 0, 'moonpea', 1, 1);
   sow(garden, 1, 1, 'moonpea', 1);
   sow(garden, 1, 2, 'glowcap', 1);
   sow(garden, 1, 3, 'dawnwheat', 1);
@@ -104,6 +106,7 @@ function harvestScene(seed) {
   garden.harvestedToday = 5;
   const state = baseState({
     t: 12.6,
+    standing: 17,
     minutes: DAY.startMinutes + 74 * 8,
     player: { x: 626, y: 312, dir: 'up', walking: false, walkClock: 0, pouring: false },
     toasts: [{ text: 'Harvested 2 \u00d7 Honeygourd', life: 1.6, rise: 0.1, tone: 'rgba(166,224,122,0.85)' }],
@@ -141,9 +144,10 @@ function duskScene(seed) {
   };
   const state = baseState({
     t: 15.5,
+    standing: 21,
     minutes: DAY.endMinutes - 92,
     weather: 'clear',
-    forecast: 'drizzle',
+    forecast: ['drizzle', 'overcast', 'clear'],
     player: { x: 532, y: 510, dir: 'up', walking: false, walkClock: 0, pouring: false },
     toasts: [{ text: 'Dusk \u00b7 6 picked, 9 ripe for tomorrow', life: 1.6, rise: 0.1, tone: 'rgba(240,199,94,0.8)' }],
   });

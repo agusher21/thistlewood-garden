@@ -35,6 +35,28 @@ export function daysLeftInSeason(state) {
 }
 
 /** Advances the calendar by one morning and rolls the weather. */
+export const FAIR_DAY = 8;
+
+/** The harvest fair closes every season: prices and orders pay better for one day. */
+export function isFairDay(state) {
+  return state.dayInSeason === FAIR_DAY;
+}
+
+export function daysToFair(state) {
+  return (FAIR_DAY - state.dayInSeason + DAYS_PER_SEASON) % DAYS_PER_SEASON;
+}
+
+/** Three mornings of weather, so the calendar can be read as a plan rather than a surprise. */
+export function rollForecast(state, rng) {
+  const days = [];
+  let probe = { season: state.season };
+  for (let i = 0; i < 3; i += 1) {
+    days.push(rollWeather(probe, rng));
+    probe = { season: (probe.season + (i === 2 ? 1 : 0)) % 4 };
+  }
+  return days;
+}
+
 export function advanceCalendar(state, rng) {
   const before = state.season;
   state.dayInSeason += 1;
@@ -44,7 +66,7 @@ export function advanceCalendar(state, rng) {
     if (state.season === 0) state.year += 1;
   }
   state.weather = rollWeather(state, rng);
-  state.forecast = rollWeather(state, rng);
+  state.forecast = rollForecast(state, rng);
   return { seasonChanged: state.season !== before, season: seasonName(state), day: state.dayInSeason };
 }
 
@@ -58,6 +80,10 @@ export function rollWeather(state, rng) {
 
 export function weatherInfo(state) {
   return WEATHER[state.weather] ?? WEATHER.clear;
+}
+
+export function weatherByKey(key) {
+  return WEATHER[key] ?? WEATHER.clear;
 }
 
 /** 6:00 through 21:00 as a readable garden clock. */

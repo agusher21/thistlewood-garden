@@ -5,7 +5,7 @@
 import { CROPS, CROP_ORDER, STAGE_NAMES, seasonMultipliers } from './crops.js';
 import { DAYS_PER_SEASON, VIEW } from './config.js';
 import { drawCropIcon } from './plants.js';
-import { clockText, daysLeftInSeason, duskAmount, seasonName, weatherInfo } from './seasons.js';
+import { clockText, daysLeftInSeason, daysToFair, duskAmount, isFairDay, seasonName, weatherByKey, weatherInfo } from './seasons.js';
 import { stageOf } from './garden.js';
 import { roundRect } from './world.js';
 
@@ -173,11 +173,32 @@ function seasonWheel(ctx, state, cx, cy, r) {
   label(ctx, String(state.year), cx - 3, cy + 5, 13, INK_DIM, '700');
 }
 
-function drawPurse(ctx, garden) {
-  panel(ctx, 16, 10, 190, 82);
-  coin(ctx, 46, 51, 16);
-  label(ctx, String(garden.coins), 70, 63, 36, INK, '700');
-  label(ctx, 'COINS', 71, 31, 14, INK_DIM, '700');
+function drawPurse(ctx, garden, standing) {
+  panel(ctx, 16, 10, 214, 82);
+  coin(ctx, 44, 51, 16);
+  label(ctx, String(garden.coins), 66, 63, 34, INK, '700');
+  label(ctx, 'COINS', 67, 31, 13, INK_DIM, '700');
+  // village standing: grows with every order delivered
+  const bx = 168;
+  ctx.fillStyle = 'rgba(240, 199, 94, 0.14)';
+  roundRect(ctx, bx, 20, 34, 54, 9);
+  ctx.fill();
+  star(ctx, bx + 17, 38, 8, GOLD);
+  label(ctx, String(standing ?? 0), bx + 8, 68, 18, INK, '700');
+  label(ctx, 'STAND', bx - 12, 84, 9, INK_FAINT, '700');
+}
+
+function star(ctx, cx, cy, r, colour) {
+  ctx.fillStyle = colour;
+  ctx.beginPath();
+  for (let i = 0; i < 5; i += 1) {
+    const a = -Math.PI / 2 + (i / 5) * Math.PI * 2;
+    const a2 = a + Math.PI / 5;
+    ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+    ctx.lineTo(cx + Math.cos(a2) * r * 0.45, cy + Math.sin(a2) * r * 0.45);
+  }
+  ctx.closePath();
+  ctx.fill();
 }
 
 function drawAlmanac(ctx, state) {
@@ -187,13 +208,13 @@ function drawAlmanac(ctx, state) {
   seasonWheel(ctx, state, x + 44, 51, 22);
   label(ctx, seasonName(state).toUpperCase(), x + 90, 43, 26, GOLD, '700');
   label(ctx, `Day ${state.dayInSeason} of ${DAYS_PER_SEASON}`, x + 91, 67, 16, INK);
-  // day pips for the season
+  // day pips under the season name: eight small ticks for the days of the season
   for (let i = 0; i < DAYS_PER_SEASON; i += 1) {
-    const px = x + 240 + i * 15;
+    const px = x + 94 + i * 13;
     const done = i < state.dayInSeason - 1;
     const today = i === state.dayInSeason - 1;
     ctx.beginPath();
-    ctx.arc(px, 63, today ? 5.4 : 4, 0, Math.PI * 2);
+    ctx.arc(px, 81, today ? 4.4 : 3.2, 0, Math.PI * 2);
     ctx.fillStyle = today ? GOLD : done ? SEASON_COLOUR[state.season] : 'rgba(248, 239, 217, 0.22)';
     ctx.fill();
   }
@@ -202,8 +223,15 @@ function drawAlmanac(ctx, state) {
   label(ctx, weather.name, x + 266, 39, 14, INK);
   const left = daysLeftInSeason(state);
   label(ctx, left <= 2 ? `${left} day${left === 1 ? '' : 's'} left in ${seasonName(state)}` : `${left} days of ${seasonName(state)} left`, x + 246, 21, 13, INK_DIM);
-  const next = state.forecast ? weatherInfo({ weather: state.forecast }) : null;
-  if (next) label(ctx, `Tomorrow: ${next.name}`, x + 246, 79, 13, 'rgba(248,239,217,0.68)');
+  const strip = Array.isArray(state.forecast) ? state.forecast : [];
+  strip.slice(0, 3).forEach((key, i) => {
+    const info = weatherByKey(key);
+    weatherGlyph(ctx, info.icon, x + 252 + i * 26, 79, 8);
+  });
+  if (strip.length > 0) label(ctx, 'next 3 days', x + 334, 83, 11, 'rgba(248,239,217,0.5)', '600');
+  const fairIn = daysToFair(state);
+  if (isFairDay(state)) label(ctx, 'HARVEST FAIR TODAY \u00b7 prices up', x + 246, 56, 12, GOLD, '700');
+  else if (fairIn <= 3) label(ctx, `Harvest Fair in ${fairIn} day${fairIn === 1 ? '' : 's'}`, x + 246, 56, 12, '#e8b06a', '700');
   label(ctx, 'SEASON', x + 150, 21, 12, INK_FAINT, '700');
 }
 
@@ -443,7 +471,7 @@ export function drawToast(ctx, toasts) {
 }
 
 export function drawHud(ctx, state, garden) {
-  drawPurse(ctx, garden);
+  drawPurse(ctx, garden, state.standing ?? 0);
   drawAlmanac(ctx, state);
   drawClock(ctx, state, garden);
   drawSeedPouch(ctx, garden);
@@ -496,7 +524,7 @@ export function drawDaySummary(ctx, state, garden, summary) {
   });
   if (rows.length === 0) label(ctx, 'Bare beds tonight \u2014 sow something before you sleep.', x + 30, y + 156, 18, '#7a6748');
 
-  const next = state.forecast ? weatherInfo({ weather: state.forecast }) : null;
+  const next = Array.isArray(state.forecast) ? weatherByKey(state.forecast[0]) : null;
   label(ctx, summary.turn.seasonChanged ? `The season has turned to ${seasonName(state)}.` : 'The beds sleep. Tomorrow:', x + 30, y + h - 84, 19, '#3d2f1d', '700');
   if (next) {
     weatherGlyph(ctx, next.icon, x + 42, y + h - 48, 16);

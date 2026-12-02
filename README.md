@@ -16,7 +16,11 @@ days, soil moisture that survives the night, and compost that builds with every 
 - **A day** runs 6:00 to 21:00 in about two and a half minutes, ends with a summary of what grew,
   what stayed dry and what tomorrow's sky holds, then a new morning.
 - **Market orders**: three standing requests each morning, paying above market — the reason to
-  grow a crop the season does not favour.
+  grow a crop the season does not favour. Delivering them raises your standing in the village.
+- **Crop rotation**: a new plant family in a bed grows 20% faster (green arrow on the bed), the same
+  family again tires the soil (amber arrow, 15% slower) — so beds are planned, not filled.
+- **The Harvest Fair** closes every season on day 8: prices and orders pay more, and the almanac
+  counts it down. A three-day weather forecast sits beside it, so the calendar is a plan.
 - **Keyboard and mouse**: WASD/arrows to walk, E to sow, water or pick the bed you stand at,
   click a bed to walk over and act, 1–8 to choose a seed, R to fill the can at the well, B for the
   stall, F to sell the basket, N to end the day.
