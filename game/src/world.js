@@ -744,13 +744,26 @@ export function drawGround(ctx, state, garden) {
   drawLanterns(ctx, duskAmount(state));
   for (const bed of garden.beds) drawBed(ctx, bed);
 
-  // one warm light from the upper left, and a vignette to close the frame
-  const light = ctx.createLinearGradient(120, 90, VIEW.width * 0.8, VIEW.height * 0.9);
-  light.addColorStop(0, 'rgba(255, 246, 206, 0.16)');
-  light.addColorStop(0.45, 'rgba(255, 240, 200, 0.04)');
-  light.addColorStop(1, 'rgba(40, 50, 70, 0.10)');
-  ctx.fillStyle = light;
+  // a deliberate colour grade: warm golden light falling from the upper left, cool teal in the
+  // shadows, so the garden reads as one painted place rather than default web colours
+  ctx.save();
+  ctx.globalCompositeOperation = 'soft-light';
+  const warm = ctx.createLinearGradient(0, 0, VIEW.width * 0.9, VIEW.height);
+  warm.addColorStop(0, 'rgba(255, 214, 140, 0.55)');
+  warm.addColorStop(0.5, 'rgba(255, 236, 190, 0.18)');
+  warm.addColorStop(1, 'rgba(64, 96, 120, 0.35)');
+  ctx.fillStyle = warm;
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+  ctx.restore();
+  ctx.save();
+  ctx.globalCompositeOperation = 'multiply';
+  const cool = ctx.createLinearGradient(0, VIEW.height * 0.35, VIEW.width, VIEW.height);
+  cool.addColorStop(0, 'rgba(255, 250, 235, 1)');
+  cool.addColorStop(1, 'rgba(196, 214, 226, 1)');
+  ctx.globalAlpha = 0.35;
+  ctx.fillStyle = cool;
+  ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+  ctx.restore();
   const vignette = ctx.createRadialGradient(VIEW.width / 2, VIEW.height / 2, VIEW.height * 0.34, VIEW.width / 2, VIEW.height / 2, VIEW.width * 0.72);
   vignette.addColorStop(0, 'rgba(20, 16, 10, 0)');
   vignette.addColorStop(1, 'rgba(20, 16, 10, 0.30)');
